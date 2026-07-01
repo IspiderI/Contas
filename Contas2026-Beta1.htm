@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contas do Mês</title>
+  <style>
+    :root {
+      --bg-color: #1a1a2e;
+      --card-bg: #16213e;
+      --primary: #0f3460;
+      --accent: #e94560;
+      --income: #2ecc71;
+      --text-main: #ffffff;
+      --success: rgba(46, 204, 113, 0.15);
+      --danger: rgba(231, 76, 60, 0.15);
+      --warning: rgba(243, 156, 18, 0.15);
+      --input-bg: rgba(255,255,255,0.05);
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      margin: 0;
+      padding: 20px;
+      line-height: 1.6;
+      padding-bottom: 120px;
+    }
+
+    h2 {
+      text-align: center;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 30px;
+    }
+
+    .section {
+      background-color: var(--card-bg);
+      margin-bottom: 30px;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.4);
+      border-left: 5px solid var(--primary);
+      transition: transform 0.2s ease;
+    }
+
+    .section.receita { border-left-color: var(--income); }
+    .section.despesa { border-left-color: var(--accent); }
+
+    .secao-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      padding-bottom: 10px;
+    }
+
+    h3 { margin: 0; outline: none; }
+    .section.receita h3 { color: var(--income); }
+    .section.despesa h3 { color: #ff6b81; }
+
+    button {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.3s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    button:active { transform: scale(0.95); }
+    button:hover { background: #1a4f8f; box-shadow: 0 4px 8px rgba(0,0,0,0.3); }
+    
+    .btn-despesa { background: var(--accent); }
+    .btn-despesa:hover { background: #ff5270; }
+    .btn-receita { background: var(--income); color: #000; }
+    .btn-receita:hover { background: #27ae60; }
+    
+    .btn-excluir { background: transparent; color: #e74c3c; border: 1px solid #e74c3c; padding: 6px 10px; font-size: 0.85rem; }
+    .btn-excluir:hover { background: #e74c3c; color: white; }
+    
+    .btn-novo-registro { margin-top: 15px; width: 100%; padding: 12px; background: rgba(255,255,255,0.05); border: 1px dashed var(--primary); color: #aaa; }
+    .btn-novo-registro:hover { background: rgba(255,255,255,0.1); color: #fff; }
+
+    .header-actions {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+      margin-bottom: 30px;
+      justify-content: center;
+    }
+
+    .table-container { width: 100%; overflow: hidden; } /* Sem scroll horizontal no PC */
+    
+    table { width: 100%; border-collapse: collapse; }
+    
+    th, td { padding: 10px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.05); vertical-align: middle; }
+    th { font-weight: 600; color: #8892b0; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 1px; }
+
+    /* Fixando larguras essenciais. Descrição e OBS assumem "auto" e preenchem o resto. */
+    .col-check { width: 60px; text-align: center; }
+    .col-desc { min-width: 150px; }
+    .col-obs { min-width: 120px; }
+    .col-valor { width: 140px; }
+    .col-data { width: 150px; }
+    .col-status { width: 160px; }
+    .col-acoes { width: 90px; text-align: center; }
+
+    input[type="checkbox"] { transform: scale(1.6); cursor: pointer; accent-color: var(--income); }
+    .section.despesa input[type="checkbox"] { accent-color: var(--accent); }
+    
+    input[type="text"], input[type="number"], input[type="date"] {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid transparent;
+      background: var(--input-bg);
+      color: white;
+      border-radius: 6px;
+      box-sizing: border-box;
+      transition: all 0.2s;
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+    
+    input[type="text"]:focus, input[type="number"]:focus, input[type="date"]:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: rgba(255,255,255,0.1);
+      box-shadow: 0 0 0 2px rgba(15, 52, 96, 0.3);
+    }
+    
+    .status-cell { font-weight: 600; font-size: 0.9rem; }
+
+    .linha-concluida { background-color: var(--success); }
+    .linha-despesa-pendente { background-color: var(--danger); }
+    .linha-receita-pendente { background-color: var(--warning); }
+
+    .dashboard-totais {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background-color: var(--bg-color);
+      box-shadow: 0 -10px 30px rgba(0,0,0,0.6);
+      padding: 15px 20px;
+      box-sizing: border-box;
+      z-index: 1000;
+      display: flex;
+      justify-content: space-around;
+      flex-wrap: wrap;
+      gap: 15px;
+      border-top: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .card-total {
+      background: var(--card-bg);
+      padding: 12px 20px;
+      border-radius: 10px;
+      flex: 1;
+      min-width: 250px;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .card-total span { display: block; font-size: 0.8rem; color: #8892b0; text-transform: uppercase; margin-bottom: 5px; font-weight: 600; letter-spacing: 0.5px;}
+    .card-total strong { display: block; font-size: 1.4rem; transition: filter 0.3s ease, opacity 0.3s ease; }
+    
+    .txt-positivo { color: var(--income); }
+    .txt-negativo { color: var(--accent); }
+    .txt-neutro { color: #3498db; }
+
+    .card-title-group {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 5px;
+    }
+
+    .btn-eye-local {
+      background: transparent;
+      border: none;
+      color: #8892b0;
+      cursor: pointer;
+      padding: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.3s ease, transform 0.2s ease;
+    }
+    
+    .btn-eye-local:hover { 
+      color: var(--text-main); 
+      transform: scale(1.1); 
+    }
+    
+    .btn-eye-local svg { 
+      width: 18px; 
+      height: 18px; 
+      fill: currentColor; 
+    }
+
+    .card-total.valor-oculto strong {
+      filter: blur(8px);
+      opacity: 0.5;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    @media (max-width: 900px) {
+      body { padding: 10px; padding-bottom: 220px; }
+      
+      .dashboard-totais { padding: 10px; flex-direction: column; gap: 8px; border-radius: 20px 20px 0 0; }
+      .card-total { padding: 10px 15px; min-width: 100%; display: flex; justify-content: space-between; align-items: center; border-radius: 8px;}
+      
+      .card-title-group { justify-content: flex-start; margin-bottom: 0; }
+      .card-total span { margin-bottom: 0; text-align: left; }
+      .card-total strong { font-size: 1.1rem; }
+
+      .header-actions { flex-direction: column; gap: 10px; }
+      .header-actions button { width: 100%; padding: 15px; font-size: 1rem; }
+      
+      /* Conversão Tabela -> Cards */
+      table, thead, tbody, th, td, tr { display: block; width: 100%; }
+      
+      /* Ocultar cabeçalho original */
+      thead tr { display: none; }
+      
+      /* Linhas viram Cartões */
+      tr { 
+        margin-bottom: 15px;
+        background: rgba(0,0,0,0.15);
+        border: 1px solid rgba(255,255,255,0.05);
+        border-radius: 10px;
+        padding: 15px;
+        box-sizing: border-box;
+      }
+      
+      /* Células viram campos empilhados */
+      td { 
+        display: flex; 
+        flex-direction: column; 
+        padding: 0; 
+        border: none; 
+        margin-bottom: 12px;
+      }
+      td:last-child { margin-bottom: 0; }
+      
+      /* Rótulo pseudo-elemento embutido nas células no mobile */
+      td::before { 
+        content: attr(data-label); 
+        font-size: 0.75rem; 
+        text-transform: uppercase; 
+        font-weight: bold;
+        color: #8892b0;
+        margin-bottom: 6px;
+      }
+
+      .section.receita td::before { color: rgba(46, 204, 113, 0.8); }
+      .section.despesa td::before { color: rgba(233, 69, 96, 0.8); }
+
+      /* Ajuste especial para a primeira célula (Checkbox) */
+      td[data-label="Na Conta?"], td[data-label="Pago?"] {
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 15px;
+        border-bottom: 1px solid rgba(255,255,255,0.05);
+        padding-bottom: 10px;
+      }
+      
+      td[data-label="Na Conta?"]::before, td[data-label="Pago?"]::before { margin-bottom: 0; font-size: 1rem; }
+      
+      /* Botão de excluir no mobile ocupando toda largura */
+      .btn-excluir { width: 100%; padding: 12px; margin-top: 5px; }
+      
+      input[type="text"], input[type="number"], input[type="date"] { padding: 12px; font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <h2>Gestão Financeira</h2>
+
+  <div class="header-actions">
+    <button class="btn-receita" onclick="confirmarNovaSecao('receita')">+ Nova Categoria de RECEITA</button>
+    <button class="btn-despesa" onclick="confirmarNovaSecao('despesa')">+ Nova Categoria de DESPESA</button>
+    <div style="width: 100%; height: 0px; margin: 0; display: none;" class="desktop-break"></div>
+    <button onclick="exportarBackup()" style="background: #27ae60;">⬇️ Exportar Dados</button>
+    <button onclick="confirmarImportacao()" style="background: #f39c12;">⬆️ Importar Dados</button>
+    <input type="file" id="importFile" style="display: none;" accept=".json" onchange="importarBackup(event)">
+  </div>
+  
+  <div id="secoes"></div>
+
+  <div class="dashboard-totais">
+    <div class="card-total" id="card-entradas">
+      <div class="card-title-group">
+        <span>Entradas</span>
+        <button class="btn-eye-local" id="btn-eye-entradas" onclick="toggleVisibilidade('entradas')" title="Ocultar/Mostrar"></button>
+      </div>
+      <strong id="txt-entradas" class="txt-positivo">R$ 0,00 / R$ 0,00</strong>
+    </div>
+    <div class="card-total" id="card-saidas">
+      <div class="card-title-group">
+        <span>Saídas</span>
+        <button class="btn-eye-local" id="btn-eye-saidas" onclick="toggleVisibilidade('saidas')" title="Ocultar/Mostrar"></button>
+      </div>
+      <strong id="txt-saidas" class="txt-negativo">R$ 0,00 / R$ 0,00</strong>
+    </div>
+    <div class="card-total" id="card-saldo">
+      <div class="card-title-group">
+        <span>Saldo Atual</span>
+        <button class="btn-eye-local" id="btn-eye-saldo" onclick="toggleVisibilidade('saldo')" title="Ocultar/Mostrar"></button>
+      </div>
+      <strong id="txt-saldo-atual" class="txt-neutro">R$ 0,00</strong>
+    </div>
+  </div>
+
+  <script>
+    const formatadorBRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    let visibilidadeCartoes = JSON.parse(localStorage.getItem('visibilidade_cartoes')) || {
+      entradas: true,
+      saidas: true,
+      saldo: true
+    };
+
+    const iconAberto = `<svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>`;
+    const iconFechado = `<svg viewBox="0 0 24 24"><path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2.27 2.27L1 3.54l3.18 3.18C2.18 8.35 1 10 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l4.25 4.25 1.27-1.27-19.63-19.63zM12 17c-2.76 0-5-2.24-5-5 0-.58.11-1.12.28-1.63l1.83 1.83c-.07.25-.11.53-.11.8 0 1.66 1.34 3 3 3 .27 0 .55-.04.8-.11l1.83 1.83C13.12 16.89 12.58 17 12 17zm1.88-5.3L10.3 8.12c.5-.17 1.04-.28 1.63-.28 1.66 0 3 1.34 3 3 0 .59-.11 1.13-.28 1.63z"/></svg>`;
+
+    function toggleVisibilidade(tipo) {
+      visibilidadeCartoes[tipo] = !visibilidadeCartoes[tipo];
+      localStorage.setItem('visibilidade_cartoes', JSON.stringify(visibilidadeCartoes));
+      aplicarVisibilidade(tipo);
+    }
+
+    function aplicarVisibilidade(tipo) {
+      const isVisible = visibilidadeCartoes[tipo];
+      const card = document.getElementById(`card-${tipo}`);
+      const btn = document.getElementById(`btn-eye-${tipo}`);
+      
+      if (card && btn) {
+        if (isVisible) {
+          card.classList.remove('valor-oculto');
+          btn.innerHTML = iconAberto;
+        } else {
+          card.classList.add('valor-oculto');
+          btn.innerHTML = iconFechado;
+        }
+      }
+    }
+
+    function initVisibilidade() {
+      ['entradas', 'saidas', 'saldo'].forEach(aplicarVisibilidade);
+    }
+
+    function calcularStatus(dataStr, concluido, tipo) {
+      if (!dataStr) return "Sem data";
+
+      const [ano, mes, dia] = dataStr.split('-');
+      const vencimento = new Date(ano, mes - 1, dia); 
+      const hoje = new Date();
+      
+      hoje.setHours(0, 0, 0, 0);
+      vencimento.setHours(0, 0, 0, 0);
+
+      const diff = Math.floor((vencimento.getTime() - hoje.getTime()) / (1000 * 60 * 60 * 24));
+
+      if (concluido) {
+        return tipo === 'receita' ? "✅ Recebido" : "✅ Pago";
+      }
+      
+      if (diff === 1) return tipo === 'receita' ? "⏳ Cai amanhã" : "⏳ Vence amanhã";
+      if (diff > 1) return `⏳ Faltam ${diff} dias`;
+      if (diff === 0) return tipo === 'receita' ? "⚠️ Cai hoje!" : "⚠️ Vence hoje!";
+      if (diff === -1) return tipo === 'receita' ? "❌ Atrasou (era ontem)" : "❌ Venceu ontem";
+      
+      return `❌ Atrasado ${Math.abs(diff)} dias`;
+    }
+
+    function atualizarTotais() {
+      let recRecebidas = 0, recTotal = 0;
+      let despPagas = 0, despTotal = 0;
+
+      document.querySelectorAll(".section").forEach(secao => {
+        const tipo = secao.dataset.tipo || 'despesa';
+        
+        secao.querySelectorAll("tbody tr").forEach(row => {
+          const chk = row.querySelector(".conta");
+          const val = row.querySelector(".valor");
+          const date = row.querySelector("input[type='date']");
+          const statusCell = row.querySelector(".status-cell");
+
+          if (chk && val) {
+            const valor = parseFloat(val.value) || 0;
+            const isConcluido = chk.checked;
+            
+            row.classList.remove("linha-concluida", "linha-despesa-pendente", "linha-receita-pendente");
+
+            if (tipo === 'receita') {
+              recTotal += valor;
+              if (isConcluido) {
+                recRecebidas += valor;
+                row.classList.add("linha-concluida");
+              } else {
+                row.classList.add("linha-receita-pendente");
+              }
+            } else {
+              despTotal += valor;
+              if (isConcluido) {
+                despPagas += valor;
+                row.classList.add("linha-concluida");
+              } else {
+                row.classList.add("linha-despesa-pendente");
+              }
+            }
+
+            if (statusCell && date) {
+              statusCell.textContent = calcularStatus(date.value, isConcluido, tipo);
+            }
+          }
+        });
+      });
+
+      document.getElementById("txt-entradas").textContent = `${formatadorBRL.format(recRecebidas)} / ${formatadorBRL.format(recTotal)}`;
+      document.getElementById("txt-saidas").textContent = `${formatadorBRL.format(despPagas)} / ${formatadorBRL.format(despTotal)}`;
+      
+      const saldoAtual = recRecebidas - despPagas;
+      const elSaldoAtual = document.getElementById("txt-saldo-atual");
+      elSaldoAtual.textContent = formatadorBRL.format(saldoAtual);
+      
+      elSaldoAtual.className = saldoAtual >= 0 ? 'txt-positivo' : 'txt-negativo';
+
+      salvarDados();
+    }
+
+    function confirmarNovaConta(btn) {
+      if (confirm("Deseja adicionar um novo registro nesta categoria?")) {
+        const section = btn.closest('.section');
+        const tipo = section.dataset.tipo;
+        const tbody = section.querySelector('tbody');
+        adicionarLinha(tbody, {}, tipo);
+      }
+    }
+
+    function adicionarLinha(tbody, conta = {}, tipo = 'despesa') {
+      const novaLinha = tbody.insertRow();
+      const lblCheck = tipo === 'receita' ? 'Na Conta?' : 'Pago?';
+      
+      novaLinha.innerHTML = `
+        <td data-label="${lblCheck}" class="col-check"><input type="checkbox" class="conta" ${conta.pago ? "checked" : ""}></td>
+        <td data-label="Descrição" class="col-desc"><input type="text" class="descricao" placeholder="Ex: Salário, Aluguel..." value="${conta.descricao || ""}"></td>
+        <td data-label="Observação" class="col-obs"><input type="text" class="obs" placeholder="Detalhes (opcional)..." value="${conta.obs || ""}"></td>
+        <td data-label="Valor (R$)" class="col-valor"><input type="number" class="valor" step="0.01" min="0" placeholder="0.00" value="${conta.valor || ""}"></td>
+        <td data-label="Vencimento / Data" class="col-data"><input type="date" value="${conta.data || ""}"></td>
+        <td data-label="Situação" class="col-status status-cell"></td>
+        <td data-label="Ações" class="col-acoes"><button class="btn-excluir" onclick="excluirLinha(this)">Excluir</button></td>
+      `;
+      
+      novaLinha.querySelectorAll(".conta, .valor, input[type='text'], input[type='date']").forEach(el => {
+        el.addEventListener("input", atualizarTotais);
+        el.addEventListener("change", atualizarTotais);
+      });
+      atualizarTotais();
+    }
+
+    function excluirLinha(botao) {
+      if (confirm("TEM CERTEZA que deseja excluir este registro permanentemente?")) {
+        botao.closest("tr").remove();
+        atualizarTotais();
+      }
+    }
+
+    function confirmarNovaSecao(tipo) {
+      const textoTipo = tipo === 'receita' ? "RECEITA (Entradas)" : "DESPESA (Saídas)";
+      const nomeBase = tipo === 'receita' ? "Nova Renda" : "Nova Categoria de Gastos";
+      
+      const titulo = prompt(`Você está criando uma categoria de ${textoTipo}.\nDigite o nome abaixo:`, nomeBase);
+      if (titulo && titulo.trim() !== "") {
+        adicionarSecao({ titulo: titulo.trim(), tipo: tipo, contas: [] });
+      }
+    }
+
+    function adicionarSecao(secao) {
+      const container = document.getElementById("secoes");
+      const secaoDiv = document.createElement("div");
+      
+      const tipo = secao.tipo || 'despesa';
+      secaoDiv.className = `section ${tipo}`;
+      secaoDiv.dataset.tipo = tipo; 
+      
+      const textoCheckbox = tipo === 'receita' ? 'Na Conta?' : 'Pago?';
+
+      secaoDiv.innerHTML = `
+        <div class="secao-header">
+          <h3 contenteditable="true" onblur="atualizarTotais()" class="secao-titulo"></h3>
+          <button class="btn-excluir" onclick="excluirSecao(this)" style="margin:0;">Apagar Grupo</button>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th class="col-check">${textoCheckbox}</th>
+                <th class="col-desc">Descrição</th>
+                <th class="col-obs">OBS</th>
+                <th class="col-valor">Valor (R$)</th>
+                <th class="col-data">Data</th>
+                <th class="col-status">Status</th>
+                <th class="col-acoes">Ações</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <button class="btn-novo-registro" onclick="confirmarNovaConta(this)">+ ADICIONAR REGISTRO AQUI</button>
+      `;
+      
+      container.appendChild(secaoDiv);
+      secaoDiv.querySelector('.secao-titulo').textContent = secao.titulo;
+
+      const tbody = secaoDiv.querySelector("tbody");
+      if (secao.contas.length === 0) {
+        adicionarLinha(tbody, {}, tipo);
+      } else {
+        secao.contas.forEach(c => adicionarLinha(tbody, c, tipo));
+      }
+    }
+
+    function excluirSecao(botao) {
+      if (confirm("ATENÇÃO: Você tem certeza que deseja apagar toda esta categoria e TODOS os registros dentro dela?")) {
+        botao.closest(".section").remove();
+        atualizarTotais();
+      }
+    }
+
+    function salvarDados() {
+      const dados = [];
+      document.querySelectorAll(".section").forEach(secao => {
+        const titulo = secao.querySelector("h3").textContent; 
+        const tipo = secao.dataset.tipo || 'despesa';
+        const contas = [];
+        
+        secao.querySelectorAll("tbody tr").forEach(row => {
+          const desc = row.querySelector(".descricao").value;
+          const obsVal = row.querySelector(".obs").value;
+          const val = row.querySelector(".valor").value;
+          
+          if(desc.trim() !== "" || val !== "") {
+            contas.push({
+              pago: row.querySelector(".conta").checked,
+              descricao: desc,
+              obs: obsVal,
+              valor: val,
+              data: row.querySelector("input[type='date']").value
+            });
+          }
+        });
+        dados.push({titulo, tipo, contas});
+      });
+      localStorage.setItem("contas_v3", JSON.stringify(dados)); 
+    }
+
+    function carregarDados() {
+      const dadosV3 = JSON.parse(localStorage.getItem("contas_v3"));
+      const dadosV2 = JSON.parse(localStorage.getItem("contas_v2"));
+      const dados = dadosV3 || dadosV2;
+
+      document.getElementById("secoes").innerHTML = "";
+
+      if (dados && dados.length > 0) {
+        dados.forEach(secao => adicionarSecao(secao));
+      } else {
+        // Mock inicial amigável
+        adicionarSecao({titulo:"💰 MINHA RENDA", tipo: "receita", contas:[
+          {descricao:"Meu Salário", obs: "Pagamento principal", valor:4500, data: new Date(new Date().getFullYear(), new Date().getMonth(), 5).toISOString().split('T')[0]}
+        ]});
+        adicionarSecao({titulo:"🏠 CONTAS CASA", tipo: "despesa", contas:[
+          {descricao:"Aluguel", obs: "Pix Proprietário", valor:1500, data: new Date(new Date().getFullYear(), new Date().getMonth(), 10).toISOString().split('T')[0]},
+          {descricao:"Luz", obs: "", valor:200, data: new Date(new Date().getFullYear(), new Date().getMonth(), 15).toISOString().split('T')[0]}
+        ]});
+      }
+      atualizarTotais();
+    }
+
+    function exportarBackup() {
+      if (!confirm("Deseja exportar e baixar o arquivo com o backup dos seus dados?")) return;
+
+      const dados = localStorage.getItem("contas_v3") || localStorage.getItem("contas_v2");
+      if (!dados) return alert("Não há dados para exportar.");
+      
+      const blob = new Blob([dados], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `meu_caixa_${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function confirmarImportacao() {
+      if (confirm("CUIDADO: Importar um backup substituirá todos os dados atuais. Continuar?")) {
+        document.getElementById('importFile').click();
+      }
+    }
+
+    function importarBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const dados = JSON.parse(e.target.result);
+          if (Array.isArray(dados)) {
+            localStorage.setItem("contas_v3", JSON.stringify(dados));
+            carregarDados();
+            alert("Backup importado com sucesso!"); 
+          } else {
+            alert("Formato de arquivo inválido.");
+          }
+        } catch (error) {
+          alert("Erro ao ler o arquivo.");
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = ''; 
+    }
+
+    window.onload = function() {
+        carregarDados();
+        initVisibilidade();
+    };
+  </script>
+</body>
+</html>
